@@ -95,26 +95,14 @@ void CanbusUsbSerial::loop() {
   }
 }
 
-void CanbusUsbSerial::trigger(uint32_t can_id, bool use_extended_id, bool remote_transmission_request,
-                              const std::vector<uint8_t> &data) {
-  // fire all triggers
-  // TODO: currently we can't check can_id, can_mask, remote_transmission_request because these trigger fields
-  // are protected
-  this->callback_manager_(can_id, use_extended_id, remote_transmission_request, data);
-  for (auto *trigger : this->triggers_) {
-    trigger->trigger(data, can_id, remote_transmission_request);
-  }
-}
-
 bool CanbusUsbSerial::setup_internal() {
   if (!this->canbus) {
     return true;
   }
-  auto cb = [this](uint32_t can_id, bool extended_id, bool rtr, const std::vector<uint8_t> &data) -> void {
-    this->send_serial_message(can_id, extended_id, rtr, data);
-    trigger(can_id, extended_id, rtr, data);
-  };
-  this->canbus->add_callback(cb);
+  this->canbus->add_frame_callback([this](const canbus::CanFrame &frame) {
+    this->send_serial_message(frame.can_id, frame.use_extended_id, frame.remote_transmission_request, frame.payload());
+    this->frame_callbacks_.call(frame);
+  });
   return true;
 }
 
@@ -136,7 +124,7 @@ canbus::Error CanbusUsbSerial::send_message_no_loopback(struct canbus::CanFrame 
   if (this->canbus) {
     this->canbus->send_data(frame->can_id, frame->use_extended_id, frame->remote_transmission_request, data);
   }
-  trigger(frame->can_id, frame->use_extended_id, frame->remote_transmission_request, data);
+  this->frame_callbacks_.call(*frame);
   return canbus::ERROR_OK;
 }
 
