@@ -32,10 +32,6 @@ class CanbusUsbSerial : public canbus::Canbus {
   canbus::Error send_message_no_loopback(struct canbus::CanFrame *frame);
   canbus::Error send_message(struct canbus::CanFrame *frame) override;
   canbus::Error read_message(struct canbus::CanFrame *frame) override;
-
- private:
-  void trigger(uint32_t can_id, bool use_extended_id, bool remote_transmission_request,
-               const std::vector<uint8_t> &data);
 };
 }  // namespace canbus_proxy
 }  // namespace esphome
